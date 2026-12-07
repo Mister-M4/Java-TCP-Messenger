@@ -1,0 +1,11 @@
+.gradle/
+.gradle-user-home/
+.tools/
+**/build/
+research/
+data/
+logs/
+.idea/
+*.iml
+docs/qa/
+tools/__pycache__/

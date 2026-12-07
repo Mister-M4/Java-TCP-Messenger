@@ -1,0 +1,73 @@
+plugins { id 'base' }
+
+subprojects {
+    apply plugin: 'java'
+    group = 'ru.coursework.messenger'
+    version = '1.0.0'
+    repositories { mavenCentral() }
+    java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 21
+    }
+    dependencies {
+        testImplementation platform('org.junit:junit-bom:5.12.2')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    test { useJUnitPlatform(); testLogging { events 'passed', 'failed', 'skipped' } }
+    javadoc {
+        options.encoding = 'UTF-8'
+        options.charSet = 'UTF-8'
+        options.memberLevel = JavadocMemberLevel.PRIVATE
+        options.addStringOption('Xdoclint:all,-missing', '-quiet')
+    }
+    dependencyLocking { lockAllConfigurations() }
+}
+
+configure([project(':server'), project(':client')]) {
+    apply plugin: 'application'
+    dependencies {
+        implementation project(':common')
+        implementation 'org.apache.logging.log4j:log4j-api:2.25.3'
+        runtimeOnly 'org.apache.logging.log4j:log4j-core:2.25.3'
+    }
+    tasks.named('jar') {
+        doFirst {
+            manifest.attributes('Main-Class': application.mainClass.get(),
+                'Class-Path': configurations.runtimeClasspath.files.collect { it.name }.join(' '))
+        }
+    }
+}
+
+project(':server') {
+    application { mainClass = 'ru.coursework.messenger.server.ServerMain' }
+}
+project(':client') {
+    application { mainClass = 'ru.coursework.messenger.client.ClientMain' }
+    dependencies {
+        testImplementation project(':server')
+        implementation 'org.openjfx:javafx-base:21.0.10:win'
+        implementation 'org.openjfx:javafx-graphics:21.0.10:win'
+        implementation 'org.openjfx:javafx-controls:21.0.10:win'
+    }
+    tasks.register('guiSmoke', JavaExec) {
+        dependsOn testClasses
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = 'ru.coursework.messenger.client.GuiSmoke'
+        workingDir = rootProject.projectDir
+    }
+}
+
+tasks.register('packageApp', Sync) {
+    dependsOn ':server:jar', ':client:jar'
+    into layout.buildDirectory.dir('distribution')
+    from(project(':server').tasks.named('jar')) { into 'lib' }
+    from(project(':client').tasks.named('jar')) { into 'lib' }
+    from(project(':server').configurations.runtimeClasspath) { into 'lib' }
+    from(project(':client').configurations.runtimeClasspath) { into 'lib' }
+    from('config') { into 'config' }
+    from('scripts')
+    from('licenses') { into 'licenses' }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
