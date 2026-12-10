@@ -68,6 +68,7 @@ Start-Process -FilePath "$env:JAVA_HOME\bin\javaw.exe" -ArgumentList '-Dprocess.
 ```properties
 general=*
 Secret=ISec2,ISec1
+study=alice,bob
 ```
 
 `*` означает всех вошедших пользователей. Иначе перечислите точные логины через запятую. Неизвестные лобби запрещены. После изменения правил перезапустите сервер. При новой сборке packageApp каталог поставки обновляется из исходной config; не храните единственную копию рабочих данных внутри build. Для постоянного использования скопируйте поставку в отдельную папку либо укажите внешние пути данных и конфигурации.
@@ -103,9 +104,95 @@ Remove-NetFirewallRule -DisplayName 'Coursework Messenger TCP 5555'
 JavaFX берёт текст и имя текущего лобби. NetworkClient ставит SEND в очередь; сетевой поток записывает кадр в Socket. Серверный ClientSession читает полный кадр и берёт логин из авторизованной сессии. LobbyService проверяет право отправлять в это лобби и фактическое членство. Затем он выбирает только участников этого лобби, повторяет проверку их прав и ставит MESSAGE в их очереди. Писатели отправляют кадры, а клиенты через `Platform.runLater` обновляют окно.
 
 ## Структура
+## Структура проекта
 
+```text
+Curs2/
+├── .gitignore
+├── build.gradle
+├── build.ps1
+├── gradlew
+├── gradlew.bat
+├── README.md
+├── settings.gradle
+├── SOURCES.md
+│
+├── client/                         # Модуль клиента (JavaFX)
+│   ├── gradle.lockfile
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/ru/coursework/messenger/client/
+│   │   │   │   ├── ClientMain.java
+│   │   │   │   ├── MessengerApp.java
+│   │   │   │   └── NetworkClient.java
+│   │   │   └── resources/
+│   │   │       └── log4j2.xml
+│   │   └── test/
+│   │       └── java/ru/coursework/messenger/client/
+│   │           └── GuiSmoke.java
+│   └── build.gradle
+│
+├── common/                         # Модуль общих классов (протокол)
+│   ├── gradle.lockfile
+│   ├── src/
+│   │   ├── main/
+│   │   │   └── java/ru/coursework/messenger/common/
+│   │   │       ├── FrameCodec.java
+│   │   │       ├── Packet.java
+│   │   │       └── ProtocolException.java
+│   │   └── test/
+│   │       └── java/ru/coursework/messenger/common/
+│   │           └── FrameCodecTest.java
+│   └── build.gradle
+│
+├── server/                         # Модуль сервера
+│   ├── gradle.lockfile
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/ru/coursework/messenger/server/
+│   │   │   │   ├── ChatServer.java
+│   │   │   │   ├── ClientSession.java
+│   │   │   │   ├── LobbyPolicy.java
+│   │   │   │   ├── LobbyService.java
+│   │   │   │   ├── PasswordHasher.java
+│   │   │   │   ├── RequestException.java
+│   │   │   │   ├── ServerMain.java
+│   │   │   │   └── UserStore.java
+│   │   │   └── resources/
+│   │   │       └── log4j2.xml
+│   │   └── test/
+│   │       └── java/ru/coursework/messenger/server/
+│   │           ├── LobbyPolicyTest.java
+│   │           ├── ServerIntegrationTest.java
+│   │           └── UserStoreTest.java
+│   └── build.gradle
+│
+├── config/                         # Настройки (исходные)
+│   └── lobbies.properties
+│
+├── gradle/                         # Gradle Wrapper
+│   └── wrapper/
+│       ├── gradle-wrapper.jar
+│       └── gradle-wrapper.properties
+│
+├── licenses/                       # Лицензии сторонних библиотек
+│   ├── GRADLE-LICENSE.txt
+│   ├── GRADLE-NOTICE.txt
+│   ├── log4j-api-2.25.3/
+│   ├── log4j-core-2.25.3/
+│   └── openjfx-21.0.10/
+│
+└── scripts/                        # Скрипты запуска
+    ├── start-client.ps1
+    └── start-server.ps1
+```
 - `common` — общие классы протокола (`Packet`, `FrameCodec`).
 - `server` — серверная часть: авторизация, хэширование паролей, политика лобби и рассылка сообщений.
 - `client` — клиентское приложение на JavaFX (интерфейс и сетевое подключение).
 - `config` — файлы настроек доступа к лобби (`lobbies.properties`).
 - `data` — база данных пользователей (создается при запуске).
+
+---
+
+
+***Курсовая работа по дисциплине «Разработка защищённых сетевых приложений».***
